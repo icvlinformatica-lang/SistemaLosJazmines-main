@@ -78,6 +78,8 @@ import { SalonSelectorOverlay } from "@/components/salon-selector-overlay"
 import { ConfirmarFinalizarEventoDialog } from "@/components/confirmar-finalizar-evento"
 import { AnotacionEvento } from "@/components/anotacion-evento"
 import { AvisoFechaEvento } from "@/components/aviso-fecha-evento"
+import { useConfirmarFechaEvento } from "@/components/confirmar-fecha-evento"
+import { debeConfirmarFecha } from "@/lib/confirmacion-fecha-evento"
 
 // --- Helpers ---
 const DIAS_SEMANA = ["Lun", "Mar", "Mie", "Jue", "Vie", "Sab", "Dom"]
@@ -321,6 +323,7 @@ export default function CalendarioPage() {
   const router = useRouter()
   const { state, eventos: eventosTodos, updateEvento, deleteEvento, setEventoActual, configuracionCajas } = useStore()
   const { toast } = useToast()
+  const { confirmar: confirmarFecha, dialogo: dialogoConfirmarFecha } = useConfirmarFechaEvento()
 
   const today = new Date()
   const [currentDate, setCurrentDate] = useState(new Date(today.getFullYear(), today.getMonth(), 1))
@@ -508,7 +511,7 @@ export default function CalendarioPage() {
   }
 
   // --- CRUD handlers ---
-  const handleUpdate = () => {
+  const handleUpdate = async () => {
     if (!selectedEvento) return
     const { valido, anio } = validarAnioEvento(form.fecha)
     if (!valido) {
@@ -518,6 +521,15 @@ export default function CalendarioPage() {
         variant: "destructive",
       })
       return
+    }
+    if (debeConfirmarFecha({ fecha: form.fecha, salon: form.salon, guardado: selectedEvento })) {
+      const ok = await confirmarFecha({
+        fecha: form.fecha,
+        salon: form.salon,
+        excluirId: selectedEvento.id,
+        eventos: eventosTodos || [],
+      })
+      if (!ok) return
     }
     updateEvento(selectedEvento.id, form)
     setSelectedEvento({ ...selectedEvento, ...form })
@@ -1874,7 +1886,9 @@ export default function CalendarioPage() {
         }}
       />
 
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        {dialogoConfirmarFecha}
+
+        <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Eliminar Evento</AlertDialogTitle>

@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { LinkVolver, useVolverAtras } from "@/components/link-volver"
 import { AvisoFechaEvento } from "@/components/aviso-fecha-evento"
+import { useConfirmarFechaEvento } from "@/components/confirmar-fecha-evento"
+import { debeConfirmarFecha } from "@/lib/confirmacion-fecha-evento"
 import { useStore } from "@/lib/store-context"
 import { validarAnioEventoAlEditar, mensajeAnioEventoInvalido, FECHA_EVENTO_MIN, FECHA_EVENTO_MAX } from "@/lib/validacion-anio-evento"
 import { calcularProporcionCajaEventos, construirSenaInicial, senaAAnotarAlEditar } from "@/lib/cobrar-cuota"
@@ -134,6 +136,7 @@ function EventoPageContent() {
   const isEditing = !!editingEventoId
   const fromContratos = searchParams?.get("from") === "contratos"
   const { toast } = useToast()
+  const { confirmar: confirmarFecha, dialogo: dialogoConfirmarFecha } = useConfirmarFechaEvento()
   
   const { state, loading, setEventoActual, updateEventoActual, updateInsumo, updateInsumoBarra, addEventoHistorial, updateEvento, addEvento, eventos, servicios: catalogoServicios, costosOperativos, preciosVenta, paquetesSalones, configuracionCajas, movimientosCaja, addMovimientosCaja, personal, vendedores, serviciosSincronizados } = useStore()
   // Lo contado en cada salón, para calcular las compras contra el stock del
@@ -628,6 +631,20 @@ function EventoPageContent() {
       return false
     }
     setSaveErrors([])
+
+    const eventoGuardadoPrevio = editingEventoId ? (state.eventos || []).find((e) => e.id === editingEventoId) : undefined
+    if (debeConfirmarFecha({ fecha: evento.fecha, salon: evento.salon, guardado: eventoGuardadoPrevio })) {
+      const fechaConfirmada = await confirmarFecha({
+        fecha: evento.fecha,
+        salon: evento.salon,
+        excluirId: editingEventoId || evento.id,
+        eventos: eventos || [],
+      })
+      if (!fechaConfirmada) {
+        setIsSaving(false)
+        return false
+      }
+    }
     
     // Calcular costos
     const costoInsumosCalc = costoTotalMateriaPrima
@@ -1017,6 +1034,9 @@ function EventoPageContent() {
   // "Guardar" del aviso: el mismo guardado que el botón Actualizar Evento.
   // Si se guardó, recién ahí sale (desde Contratos el guardado ya navega solo).
   const handleGuardarYSalir = async () => {
+    // Se cierra antes de guardar para que la confirmación de fecha no quede
+    // abierta encima de este aviso.
+    setShowSalirDialog(false)
     const ok = await handleSaveEvento()
     setShowSalirDialog(false)
     if (ok && !fromContratos) volverAtras()
@@ -3286,6 +3306,8 @@ function EventoPageContent() {
             </Button>
           )}
         </div>
+
+        {dialogoConfirmarFecha}
 
         {/* Close Event Confirmation Dialog */}
         <AlertDialog open={showCloseDialog} onOpenChange={setShowCloseDialog}>
