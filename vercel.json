@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/resumen-semanal",
       "schedule": "0 0 * * 6"
+    },
+    {
+      "path": "/api/cron/ipc-indec",
+      "schedule": "0 13 * * *"
     }
   ]
 }
