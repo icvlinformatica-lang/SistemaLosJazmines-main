@@ -7,6 +7,7 @@ import { useStore } from "@/lib/store-context"
 import { fechaEventoCorta } from "@/lib/fecha-evento"
 import { useUI } from "@/lib/ui-context"
 import { useProfile } from "@/lib/profile-context"
+import { AvisoFaltaIPC } from "@/components/aviso-falta-ipc"
 import {
   generateId,
   formatCurrency,
@@ -1563,6 +1564,11 @@ function PagosPageContent() {
       </header>
 
       <main className="mx-auto max-w-[1600px] px-6 pt-3 pb-2 space-y-4">
+        {/* Falta el IPC del mes (pedido de Rodrigo, 16/12/2026): solo en la
+            búsqueda y en eventos con IPC, que son los que se cobran mal. */}
+        {(!selectedEvento || aplicaIPC(selectedEvento)) && (
+          <AvisoFaltaIPC conLink={puedeEditarNotaStaff} />
+        )}
         {/* Search - hidden when event is selected */}
         {!selectedEvento && (
           <Card>

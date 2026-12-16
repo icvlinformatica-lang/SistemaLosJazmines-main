@@ -15,6 +15,7 @@ import { GastoRapidoModal } from "@/components/gasto-rapido-modal"
 import { GuiaAyudaModal } from "@/components/guia-ayuda-modal"
 import { AtajosRapidos } from "@/components/atajos-rapidos"
 import { AvisoSemanalModal, useAvisoSemanal } from "@/components/aviso-semanal"
+import { BotonFaltaIPC } from "@/components/aviso-falta-ipc"
 import { useUI } from "@/lib/ui-context"
 import { useProfile } from "@/lib/profile-context"
 
@@ -135,6 +136,8 @@ export default function HomePage() {
 
       {/* Novedades + Resumen diario + Este finde - top right */}
       <div className="absolute top-5 right-5 z-10 flex flex-col items-end gap-2">
+        {/* Falta el IPC del mes: se cobra con el anterior como provisorio. */}
+        {veAtrasadas && <BotonFaltaIPC conLink={puedeAprobarCotizaciones} />}
         {puedeAprobarCotizaciones && cotizacionesPendientes > 0 && (
           <Link
             href="/eventos/cotizaciones"
