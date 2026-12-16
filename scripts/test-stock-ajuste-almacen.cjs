@@ -155,6 +155,7 @@ Module._load = function (request, ...args) {
   if (request === "@/lib/stock-salones-server") {
     return {
       perfilDesdeRequest: async () => perfil,
+      perfilEfectivoDesdeRequest: async () => perfil,
       salonesConfigurados: async () => new Map([["Quinta", "Quinta"], ["Casona", "Casona"], ["Salon", "Salón"]]),
       fechaHoraCortaArgentina: () => "08/10 15:00",
     }

@@ -1,7 +1,8 @@
 // Ayudas del lado del servidor para el módulo "Stock por salón". Ver la
 // lógica pura en lib/stock-salones.ts.
 import { sql } from "@/lib/db"
-import { verifyToken, SESSION_COOKIE, SESSION_HEADER } from "@/lib/auth/server"
+import { verifyToken, verifyPaseJefeCocina, SESSION_COOKIE, SESSION_HEADER } from "@/lib/auth/server"
+import { HEADER_PASE_JEFE_COCINA, perfilEfectivo } from "@/lib/jefe-cocina"
 import {
   eventoPendienteDeCarga,
   VENTANA_AVISO_DIAS,
@@ -23,6 +24,20 @@ export async function perfilDesdeRequest(req: Request): Promise<string | null> {
     ?.slice(SESSION_COOKIE.length + 1)
   const session = await verifyToken(cookieToken || req.headers.get(SESSION_HEADER))
   return session?.perfilId ?? null
+}
+
+/**
+ * Como perfilDesdeRequest, pero si la sesión es de Cocina y el pedido trae un
+ * pase de Jefe de cocina válido (encabezado HEADER_PASE_JEFE_COCINA),
+ * devuelve "jefe_cocina" (ver lib/jefe-cocina.ts). Solo lo usan las rutas que
+ * el Jefe de cocina puede tocar: recetas, insumos de cocina y el lapicito de
+ * stock. El resto sigue con perfilDesdeRequest y ve "cocina".
+ */
+export async function perfilEfectivoDesdeRequest(req: Request): Promise<string | null> {
+  const perfil = await perfilDesdeRequest(req)
+  if (perfil !== "cocina") return perfil
+  const paseValido = await verifyPaseJefeCocina(req.headers.get(HEADER_PASE_JEFE_COCINA))
+  return perfilEfectivo(perfil, paseValido)
 }
 
 /**

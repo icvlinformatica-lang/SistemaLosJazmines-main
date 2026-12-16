@@ -98,6 +98,8 @@ const MOSTRAR_PIN_STOCK = false
 interface PinsVigentes {
   perfiles: Record<string, string>
   stockExtra: { pin: string; deReserva: boolean }
+  // Clave de Jefe de cocina (lib/jefe-cocina.ts); vacía si falta PIN_JEFE_COCINA.
+  jefeCocina?: string
 }
 
 export default function ConfiguracionPage() {
@@ -653,6 +655,25 @@ export default function ConfiguracionPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+            {pins && (
+              // Clave de Jefe de cocina (16/12/2026): no es un perfil del
+              // login; la pone Cocina en el botón dorado de su menú.
+              <div className="flex items-center gap-3 p-3 border rounded-lg">
+                <div className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center bg-[#d4a533]">
+                  <ChefHat className="w-4 h-4 text-[#1a1a1a]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">Clave de Jefe de cocina</p>
+                  <p className="text-xs text-muted-foreground">
+                    La pide el botón dorado del menú de Cocina para editar recetas, insumos de cocina y el stock.
+                  </p>
+                  {!pins.jefeCocina && (
+                    <p className="text-xs text-amber-700 mt-1">Falta cargar PIN_JEFE_COCINA en Vercel: hasta entonces no abre.</p>
+                  )}
+                </div>
+                <p className="text-lg font-mono font-bold tracking-wider shrink-0">{pins.jefeCocina || "Sin cargar"}</p>
               </div>
             )}
             {MOSTRAR_PIN_STOCK && pins?.stockExtra && (

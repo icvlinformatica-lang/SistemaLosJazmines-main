@@ -19,6 +19,8 @@ import {
 } from "@/lib/store"
 import { Button } from "@/components/ui/button"
 import { CostosARevisar } from "@/components/costos-a-revisar"
+import { useProfile } from "@/lib/profile-context"
+import { puedeVerCostosARevisar } from "@/lib/insumos-permisos"
 import { convertirAUnidadDeStock } from "@/lib/unidades"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -172,6 +174,8 @@ function CapacityCarousel({
 
 export default function RecetarioPage() {
   const { state, addReceta, updateReceta, deleteReceta, catalogosSinCargar } = useStore()
+  // "Costos a revisar" toca también insumos de bebidas: el Jefe de cocina no lo ve.
+  const { perfilActivo } = useProfile()
   const [selectedReceta, setSelectedReceta] = useState<Receta | null>(null)
   // Receta abierta en el Dialog de detalle. Se busca siempre en state.recetas,
   // así el detalle refleja las ediciones y se cierra solo si se elimina.
@@ -350,9 +354,11 @@ export default function RecetarioPage() {
             {/* Avisa si hay insumos cuyo costo está mal calculado por
                 unidades que no se pueden convertir. Se abre solo una vez
                 por día; después queda este botón. */}
-            <div className="mt-2">
-              <CostosARevisar pantalla="recetario" />
-            </div>
+            {puedeVerCostosARevisar(perfilActivo?.id) && (
+              <div className="mt-2">
+                <CostosARevisar pantalla="recetario" />
+              </div>
+            )}
             <p className="mt-1 text-base text-muted-foreground">Crea y gestiona tus recetas</p>
           </div>
           <Dialog

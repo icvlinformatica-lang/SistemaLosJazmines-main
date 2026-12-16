@@ -69,7 +69,8 @@ test("Cocina tiene la pantalla en sus rutas y en su menú", () => {
   const perfiles = fs.readFileSync(path.join(__dirname, "../lib/profile-context.tsx"), "utf8")
   assert.match(perfiles, /rutas: \["\/eventos\/produccion", "\/stock", "\/admin\/vajilla"\]/)
   const menu = fs.readFileSync(path.join(__dirname, "../components/sidebar.tsx"), "utf8")
-  assert.equal((menu.match(/href: "\/admin\/vajilla", label: "Vajilla y utensilios"/g) || []).length, 2)
+  // Menú general, el de Cocina y el de Cocina con la clave de Jefe de cocina.
+  assert.equal((menu.match(/href: "\/admin\/vajilla", label: "Vajilla y utensilios"/g) || []).length, 3)
 })
 
 // ── Lista (lógica pura) ─────────────────────────────────────────────────
@@ -154,6 +155,7 @@ Module._load = function (request, ...args) {
   if (request === "@/lib/stock-salones-server") {
     return {
       perfilDesdeRequest: async () => perfil,
+      perfilEfectivoDesdeRequest: async () => perfil,
       salonesConfigurados: async () => new Map([["Casona", "Casona"]]),
       eventoPendienteEnBase: async () => null,
       fechaHoraCortaArgentina: () => "27/10 16:00",

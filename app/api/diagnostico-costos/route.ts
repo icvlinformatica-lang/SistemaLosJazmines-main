@@ -9,7 +9,7 @@ import {
   type LineaDiagnostico,
   type InsumoDiagnostico,
 } from "@/lib/diagnostico-costos"
-import { puedeEditarCatalogo } from "@/lib/insumos-permisos"
+import { puedeVerCostosARevisar } from "@/lib/insumos-permisos"
 import { perfilDesdeRequest } from "@/lib/stock-salones-server"
 
 /**
@@ -30,7 +30,7 @@ import { perfilDesdeRequest } from "@/lib/stock-salones-server"
 
 async function negar(request: Request) {
   const perfilId = await perfilDesdeRequest(request)
-  if (puedeEditarCatalogo(perfilId)) return null
+  if (puedeVerCostosARevisar(perfilId)) return null
   return NextResponse.json({ ok: false, error: "Los costos a revisar los maneja Administración." }, { status: 403 })
 }
 

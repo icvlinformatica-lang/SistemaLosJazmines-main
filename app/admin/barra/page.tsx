@@ -63,7 +63,7 @@ function BarraAlmacenContent() {
   // Esto es solo la pantalla; el que corta de verdad es el servidor
   // (lib/insumos-permisos.ts, usado en app/api/insumos-barra/**).
   const { perfilActivo } = useProfile()
-  const soloStock = !puedeEditarCatalogo(perfilActivo?.id)
+  const soloStock = !puedeEditarCatalogo(perfilActivo?.id, "barra")
   // La vista por salón vive acá adentro (antes era la pantalla suelta
   // /admin/stock-salones). Solo la ven los perfiles que ven el conteo
   // consolidado; para Barra la pestaña ni aparece.

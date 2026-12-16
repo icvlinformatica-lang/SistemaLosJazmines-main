@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic"
 import { NextResponse } from "next/server"
 import { sql } from "@/lib/db"
-import { perfilDesdeRequest, salonesConfigurados, fechaHoraCortaArgentina } from "@/lib/stock-salones-server"
+import { perfilEfectivoDesdeRequest, salonesConfigurados, fechaHoraCortaArgentina } from "@/lib/stock-salones-server"
 import { puedeVerStockSector, sectorConStockActual } from "@/lib/stock-salones"
 import { validarAjusteAlmacen } from "@/lib/stock-ajuste-almacen"
 
@@ -39,7 +39,7 @@ import { validarAjusteAlmacen } from "@/lib/stock-ajuste-almacen"
  */
 export async function POST(req: Request) {
   try {
-    const perfil = await perfilDesdeRequest(req)
+    const perfil = await perfilEfectivoDesdeRequest(req)
     const body = await req.json().catch(() => ({}))
     const salones = await salonesConfigurados()
     const v = validarAjusteAlmacen(body, new Set(salones.keys()))
@@ -79,7 +79,7 @@ export async function POST(req: Request) {
       usuario = ""
     }
     const cargadoPor = (
-      usuario || (perfil === "soporte" ? "Soporte" : perfil === "cocina" ? "Cocina" : "Administración")
+      usuario || (perfil === "soporte" ? "Soporte" : perfil === "cocina" ? "Cocina" : perfil === "jefe_cocina" ? "Jefe de cocina" : "Administración")
     ).slice(0, 60)
     const ahora = new Date()
 

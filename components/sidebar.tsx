@@ -42,6 +42,7 @@ import { cn } from "@/lib/utils"
 import { useStore } from "@/lib/store-context"
 import { useUI } from "@/lib/ui-context"
 import { useProfile } from "@/lib/profile-context"
+import { JefeCocinaBoton } from "@/components/jefe-cocina-boton"
 import { useClock } from "@/lib/clock-context"
 import { generateId } from "@/lib/utils-client"
 
@@ -111,6 +112,20 @@ const buildMenuItems = (perfilId: string | undefined, hayCotizacionesPendientes:
     return [
       { href: "/", label: "Inicio", icon: Home },
       { href: "/eventos/produccion", label: "Proximos eventos", icon: Calendar },
+      { href: "/stock", label: "Stock por salón", icon: ClipboardList },
+      { href: "/admin/vajilla", label: "Vajilla y utensilios", icon: UtensilsCrossed },
+    ]
+  }
+
+  // Cocina con la clave de Jefe de cocina (16/12/2026, lib/jefe-cocina.ts):
+  // lo de Cocina más Recetas e Insumos Cocina (Almacén, con el lapicito del
+  // stock por salón).
+  if (perfilId === "jefe_cocina") {
+    return [
+      { href: "/", label: "Inicio", icon: Home },
+      { href: "/eventos/produccion", label: "Proximos eventos", icon: Calendar },
+      { href: "/admin/recetario", label: "Recetas", icon: ChefHat },
+      { href: "/admin/almacen", label: "Insumos Cocina", icon: Warehouse },
       { href: "/stock", label: "Stock por salón", icon: ClipboardList },
       { href: "/admin/vajilla", label: "Vajilla y utensilios", icon: UtensilsCrossed },
     ]
@@ -554,8 +569,16 @@ export function Sidebar() {
           })}
         </nav>
 
+        {/* Cocina: botón dorado "Jefe de cocina", que pide su clave (o, ya
+            abierto, deja volver a Cocina común). Ver lib/jefe-cocina.ts. */}
+        {(perfilActivo?.id === "cocina" || perfilActivo?.id === "jefe_cocina") && (
+          <div className="px-3 pb-3 -mt-[10px] bajo:mt-1 bajo:pb-2">
+            <JefeCocinaBoton alElegir={cerrarAlElegir} />
+          </div>
+        )}
+
         {/* Generar Contrato Button (y, solo para Administración, "Cotizar" arriba) */}
-        {!["cocina", "barra", "cobro", "vendedor", "mantenimiento"].includes(perfilActivo?.id ?? "") && (
+        {!["cocina", "jefe_cocina", "barra", "cobro", "vendedor", "mantenimiento"].includes(perfilActivo?.id ?? "") && (
           <div className="px-3 pb-3 -mt-[10px] space-y-2 bajo:mt-1 bajo:pb-2 bajo:space-y-1.5">
             {perfilActivo?.id === "administracion" && (
               // Abre el cotizador del vendedor. Mismo estilo que "Generar
