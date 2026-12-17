@@ -4,6 +4,8 @@ import { NextResponse } from "next/server"
 import { logActivity } from "@/lib/activity-logger"
 import { puedeEditarRecetas, ERROR_SIN_PERMISO_RECETAS } from "@/lib/recetas-permisos"
 import { perfilEfectivoDesdeRequest } from "@/lib/stock-salones-server"
+import { detalleConFirma } from "@/lib/jefe-cocina"
+import { cambiosReceta } from "@/lib/actividad-catalogo"
 
 /**
  * El recetario lo maneja Administración: la receta define el costo de la
@@ -78,6 +80,11 @@ export async function PUT(
       // Los tipos de postgres.js no marcan la transacción como invocable
       // (TS2349), aunque en ejecución funciona igual que sql.
       const tx = trx as unknown as typeof sql
+      // Cómo estaba antes, para anotar en el historial qué cambió.
+      const [previa] = await tx`SELECT nombre, categoria, factor_rendimiento, descripcion FROM recetas WHERE id = ${id}`
+      const ingredientesPrevios = await tx`
+        SELECT insumo_id, cantidad_base_por_persona, unidad_receta FROM receta_insumos WHERE receta_id = ${id}
+      `
       const [recetaData] = await tx`
         UPDATE recetas SET
           nombre             = COALESCE(${body.nombre ?? null}, nombre),
@@ -117,13 +124,34 @@ export async function PUT(
         SELECT insumo_id, detalle_corte, cantidad_base_por_persona, unidad_receta
         FROM receta_insumos WHERE receta_id = ${id}
       `
-      return { recetaData, insumosData }
+      return { recetaData, insumosData, previa, ingredientesPrevios }
     })
 
     if (!guardado) {
       return NextResponse.json({ error: "Receta not found" }, { status: 404 })
     }
-    const { recetaData, insumosData } = guardado
+    const { recetaData, insumosData, previa, ingredientesPrevios } = guardado
+
+    // Historial: qué cambió (antes solo quedaban las altas y las bajas).
+    try {
+      const ids = [...new Set([...ingredientesPrevios, ...insumosData].map((i) => String(i.insumo_id)))]
+      const nombres = ids.length
+        ? ((await sql`SELECT id, descripcion FROM insumos WHERE id = ANY(${ids})`) as unknown as Array<{ id: string; descripcion: string }>)
+        : []
+      const nombrePorId = new Map(nombres.map((n) => [String(n.id), n.descripcion]))
+      const cambios = cambiosReceta(
+        previa ?? {},
+        recetaData,
+        body.insumos !== undefined ? (ingredientesPrevios as never) : null,
+        body.insumos !== undefined ? (insumosData as never) : null,
+        (insumoId) => nombrePorId.get(insumoId) ?? "insumo borrado",
+      )
+      if (cambios) {
+        await logActivity("receta", "modificado", recetaData.nombre, detalleConFirma(cambios, await perfilEfectivoDesdeRequest(request)))
+      }
+    } catch (logErr) {
+      console.error("[API] Error anotando el cambio de receta:", logErr)
+    }
 
     return NextResponse.json({
       id: recetaData.id,
@@ -155,8 +183,10 @@ export async function DELETE(
   if (sinPermiso) return sinPermiso
   try {
     const { id } = await params
+    // El nombre se lee antes de borrar: el historial anotaba solo el id.
+    const [previa] = await sql`SELECT nombre FROM recetas WHERE id = ${id}`
     await sql`DELETE FROM recetas WHERE id = ${id}`
-    await logActivity("receta", "eliminado", id)
+    await logActivity("receta", "eliminado", previa?.nombre || id, detalleConFirma(undefined, await perfilEfectivoDesdeRequest(request)))
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error("[API] Error deleting receta:", err)

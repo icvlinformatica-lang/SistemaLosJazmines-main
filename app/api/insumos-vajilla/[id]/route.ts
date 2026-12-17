@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { sql } from "@/lib/db"
 import { logActivity } from "@/lib/activity-logger"
 import { perfilDesdeRequest } from "@/lib/stock-salones-server"
+import { detalleConFirma } from "@/lib/jefe-cocina"
 import { puedeEditarCatalogoVajilla } from "@/lib/stock-salones"
 import {
   AVISO_SIN_TABLA_VAJILLA,
@@ -53,7 +54,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     if ((previo.categoria || "") !== (a.categoria || "")) {
       cambios.push(`Categoría: ${previo.categoria || "sin categoría"} → ${a.categoria || "sin categoría"}`)
     }
-    if (cambios.length) await logActivity("insumo_vajilla", "modificado", a.descripcion, cambios.join(" · "))
+    if (cambios.length) await logActivity("insumo_vajilla", "modificado", a.descripcion, detalleConFirma(cambios.join(" · "), perfil))
     return NextResponse.json({ ok: true, articulo: a })
   } catch (err) {
     if (faltaTablaVajilla(err)) return NextResponse.json({ ok: false, error: AVISO_SIN_TABLA_VAJILLA }, { status: 503 })
@@ -79,7 +80,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
       }>
     })
     // Ya no estaba (doble clic, reintento): no es un error.
-    if (borrado.length) await logActivity("insumo_vajilla", "eliminado", borrado[0].descripcion)
+    if (borrado.length) await logActivity("insumo_vajilla", "eliminado", borrado[0].descripcion, detalleConFirma(undefined, perfil))
     return NextResponse.json({ ok: true })
   } catch (err) {
     if (faltaTablaVajilla(err)) return NextResponse.json({ ok: false, error: AVISO_SIN_TABLA_VAJILLA }, { status: 503 })

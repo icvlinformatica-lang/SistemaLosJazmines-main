@@ -52,3 +52,17 @@ export function perfilEfectivo(perfilId: string | null | undefined, paseValido: 
   if (!perfilId) return null
   return perfilId === "cocina" && paseValido ? ID_JEFE_COCINA : perfilId
 }
+
+/**
+ * Detalle para el Historial de Actividad. Cocina entra sin "¿quién ingresa?"
+ * (la cookie lj_usuario queda vacía), así que sin esto sus cambios (y los del
+ * Jefe de cocina) quedaban sin firma. Agrega "Por Jefe de cocina" o "Por
+ * Cocina" al final, con el mismo formato que logActivity usa para Diego o
+ * Leila (el chat lo lee así, ver lib/chat-ia-actividad.ts). Para el resto de
+ * los perfiles no cambia nada: logActivity ya firma con la cookie.
+ */
+export function detalleConFirma(detalle: string | undefined, perfilId: string | null | undefined): string | undefined {
+  const quien = perfilId === ID_JEFE_COCINA ? "Jefe de cocina" : perfilId === "cocina" ? "Cocina" : null
+  if (!quien) return detalle
+  return detalle ? `${detalle} · Por ${quien}` : `Por ${quien}`
+}

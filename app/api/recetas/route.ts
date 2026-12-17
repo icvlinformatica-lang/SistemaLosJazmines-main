@@ -4,6 +4,7 @@ import { NextResponse } from "next/server"
 import { logActivity } from "@/lib/activity-logger"
 import { puedeEditarRecetas, ERROR_SIN_PERMISO_RECETAS } from "@/lib/recetas-permisos"
 import { perfilEfectivoDesdeRequest } from "@/lib/stock-salones-server"
+import { detalleConFirma } from "@/lib/jefe-cocina"
 
 /**
  * El recetario lo maneja Administración: la receta define el costo de la
@@ -94,7 +95,12 @@ export async function POST(request: Request) {
       }
     }
 
-    await logActivity("receta", "creado", body.nombre, `Categoria: ${body.categoria || "Plato Principal"}`)
+    await logActivity(
+      "receta",
+      "creado",
+      body.nombre,
+      detalleConFirma(`Categoria: ${body.categoria || "Plato Principal"}`, await perfilEfectivoDesdeRequest(request)),
+    )
     return NextResponse.json({
       id: recetaData.id,
       codigo: recetaData.codigo,

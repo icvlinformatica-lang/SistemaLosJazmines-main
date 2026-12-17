@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { sql } from "@/lib/db"
 import { logActivity } from "@/lib/activity-logger"
 import { perfilDesdeRequest } from "@/lib/stock-salones-server"
+import { detalleConFirma } from "@/lib/jefe-cocina"
 import { puedeEditarCatalogoVajilla, sectoresPermitidos } from "@/lib/stock-salones"
 import {
   AVISO_SIN_TABLA_VAJILLA,
@@ -70,7 +71,7 @@ export async function POST(req: Request) {
     if (creada.length) {
       const detalle = [`Unidad: ${a.unidad}`]
       if (a.categoria) detalle.push(`Categoría: ${a.categoria}`)
-      await logActivity("insumo_vajilla", "creado", a.descripcion, detalle.join(" · "))
+      await logActivity("insumo_vajilla", "creado", a.descripcion, detalleConFirma(detalle.join(" · "), perfil))
     }
     return NextResponse.json({ ok: true, articulo: a, duplicada: !creada.length })
   } catch (err) {
