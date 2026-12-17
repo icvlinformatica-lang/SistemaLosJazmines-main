@@ -439,12 +439,21 @@ export function Sidebar() {
         )}
       >
         {/* Logo Section */}
-        <div className="flex items-start justify-between gap-2 px-5 pt-6 pb-3 bajo:pt-3 bajo:pb-2">
+        <div className="flex items-start justify-between gap-2 px-5 pt-6 pb-3 bajo:pt-3 bajo:pb-2 lg:pt-4 lg:pb-2">
           <Link href="/" onClick={cerrarAlElegir} className="block min-w-0">
             <h1 className="text-lg font-bold text-[#f5f0e8] leading-tight">
               Los Jazmines
             </h1>
-            <p className="text-sm text-[#f5f0e8]/70 font-medium">Sistema</p>
+            <p className="text-sm text-[#f5f0e8]/70 font-medium">
+              Sistema
+              {/* En la compu la fecha va acá, en la misma línea, en vez de
+                  ocupar su propia tarjeta (pedido de Rodrigo, 17/12/2026:
+                  que entre todo el menú sin scroll). */}
+              <span className="hidden text-xs font-normal text-[#f5f0e8]/60 lg:inline">
+                {" · "}
+                {fechaActual.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" })}
+              </span>
+            </p>
           </Link>
           <button
             type="button"
@@ -461,7 +470,7 @@ export function Sidebar() {
         </div>
 
         {/* Fecha del sistema (solo lectura) */}
-        <div className="px-3 pb-3 bajo:pb-1">
+        <div className="px-3 pb-3 bajo:pb-1 lg:hidden">
           <div className="flex w-full items-center gap-2 rounded-lg bg-[#f5f0e8]/8 px-3 py-2 text-[#f5f0e8]/80 bajo:py-1.5">
             <CalendarClock className="h-4 w-4 shrink-0" />
             <span className="flex min-w-0 flex-1 flex-col leading-tight">
@@ -487,7 +496,7 @@ export function Sidebar() {
                 <div key={item.label}>
                   <div
                     className={cn(
-                      "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg transition-all duration-200 text-left bajo:py-2",
+                      "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg transition-all duration-200 text-left bajo:py-2 lg:py-2",
                       isLocked
                         ? "text-[#f5f0e8]/40 cursor-not-allowed"
                         : active
@@ -510,7 +519,11 @@ export function Sidebar() {
                     )}
                   </div>
                   {expanded && !isLocked && (
-                    <div className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l border-[#f5f0e8]/15 pl-2">
+                    // En la compu, lo de adentro de la carpeta va en dos
+                    // columnas: así Finanzas (7 pantallas) entra sin scroll
+                    // en una notebook (pedido de Rodrigo, 17/12/2026). En el
+                    // celu sigue la lista de siempre.
+                    <div className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l border-[#f5f0e8]/15 pl-2 lg:mb-1 lg:ml-1 lg:grid lg:grid-cols-2 lg:gap-1 lg:border-l-0 lg:pl-0">
                       {item.children.map((child) => {
                         const ChildIcon = child.icon
                         const childActive = isActive(child.href)
@@ -519,10 +532,10 @@ export function Sidebar() {
                           return (
                             <div
                               key={child.href}
-                              className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#f5f0e8]/30 cursor-not-allowed"
+                              className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#f5f0e8]/30 cursor-not-allowed lg:min-h-9 lg:gap-1.5 lg:px-2 lg:py-1 lg:text-xs lg:leading-tight"
                             >
-                              <ChildIcon className="h-4 w-4 shrink-0" />
-                              <span className="flex-1">{child.label}</span>
+                              <ChildIcon className="h-4 w-4 shrink-0 lg:h-3.5 lg:w-3.5" />
+                              <span className="flex-1 lg:min-w-0">{child.label}</span>
                               <Lock className="h-3 w-3 shrink-0" />
                             </div>
                           )
@@ -533,14 +546,14 @@ export function Sidebar() {
                             href={child.href}
                             onClick={cerrarAlElegir}
                             className={cn(
-                              "flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all duration-200 text-sm bajo:py-1.5",
+                              "flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all duration-200 text-sm bajo:py-1.5 lg:min-h-9 lg:gap-1.5 lg:px-2 lg:py-1 lg:text-xs lg:leading-tight",
                               childActive
                                 ? "bg-[#f5f0e8]/15 text-[#f5f0e8] font-medium"
                                 : "text-[#f5f0e8]/70 hover:bg-[#f5f0e8]/10 hover:text-[#f5f0e8]"
                             )}
                           >
-                            <ChildIcon className="h-4 w-4 shrink-0" />
-                            <span className="flex-1">{child.label}</span>
+                            <ChildIcon className="h-4 w-4 shrink-0 lg:h-3.5 lg:w-3.5" />
+                            <span className="flex-1 lg:min-w-0">{child.label}</span>
                             {child.badge && (
                               <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" aria-label="Hay cotizaciones esperando revisión" />
                             )}
@@ -559,7 +572,7 @@ export function Sidebar() {
                 href={item.href}
                 onClick={cerrarAlElegir}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 bajo:py-2",
+                  "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 bajo:py-2 lg:py-2",
                   item.dorado
                     ? active
                       ? "bg-[#d4a533] text-[#1a1a1a]"
@@ -586,7 +599,9 @@ export function Sidebar() {
 
         {/* Generar Contrato Button (y, solo para Administración, "Cotizar" arriba) */}
         {!["cocina", "jefe_cocina", "barra", "cobro", "vendedor", "mantenimiento"].includes(perfilActivo?.id ?? "") && (
-          <div className="px-3 pb-3 -mt-[10px] space-y-2 bajo:mt-1 bajo:pb-2 bajo:space-y-1.5">
+          // En la compu, "Cotizar" y "Generar Contrato" van uno al lado del
+          // otro para que el menú entre sin scroll.
+          <div className="px-3 pb-3 -mt-[10px] space-y-2 bajo:mt-1 bajo:pb-2 bajo:space-y-1.5 lg:mt-1 lg:flex lg:gap-2 lg:space-y-0 lg:pb-2">
             {perfilActivo?.id === "administracion" && (
               // Abre el cotizador del vendedor. Mismo estilo que "Generar
               // Contrato", con el dorado un poco más naranja y 3 px más bajo
@@ -594,18 +609,18 @@ export function Sidebar() {
               <Link
                 href="/vendedor/cotizar"
                 onClick={cerrarAlElegir}
-                className="flex items-center gap-2 w-full h-[41px] bajo:h-9 px-4 rounded-lg bg-[#d49133] hover:bg-[#e09d40] text-[#1a1a1a] font-semibold text-sm transition-colors shadow-md"
+                className="flex items-center gap-2 w-full h-[41px] bajo:h-9 px-4 rounded-lg bg-[#d49133] hover:bg-[#e09d40] text-[#1a1a1a] font-semibold text-sm transition-colors shadow-md lg:h-11 lg:min-w-0 lg:flex-1 lg:gap-1.5 lg:px-2.5 lg:text-xs lg:leading-tight"
               >
-                <Calculator className="h-5 w-5 shrink-0" />
+                <Calculator className="h-5 w-5 shrink-0 lg:h-4 lg:w-4" />
                 <span className="flex-1 text-left">Cotizar</span>
               </Link>
             )}
             <button
               type="button"
               onClick={handlePlanificarFiesta}
-              className="flex items-center gap-2 w-full px-4 py-3 bajo:py-2 rounded-lg bg-[#d4a533] hover:bg-[#e0b040] text-[#1a1a1a] font-semibold text-sm transition-colors shadow-md"
+              className="flex items-center gap-2 w-full px-4 py-3 bajo:py-2 rounded-lg bg-[#d4a533] hover:bg-[#e0b040] text-[#1a1a1a] font-semibold text-sm transition-colors shadow-md lg:h-11 lg:min-w-0 lg:flex-1 lg:gap-1.5 lg:px-2.5 lg:py-0 lg:text-xs lg:leading-tight"
             >
-              <Sparkles className="h-5 w-5 shrink-0" />
+              <Sparkles className="h-5 w-5 shrink-0 lg:h-4 lg:w-4" />
               <span className="flex-1 text-left">Generar Contrato</span>
             </button>
           </div>
@@ -613,8 +628,8 @@ export function Sidebar() {
 
         {/* Perfil activo + cambiar perfil */}
         {perfilActivo && (
-          <div className="px-3 pb-3 border-t border-[#f5f0e8]/10 pt-3 bajo:py-2">
-            <div className="flex items-center gap-3 px-2 py-2 bajo:py-1.5 rounded-xl bg-[#f5f0e8]/8 hover:bg-[#f5f0e8]/12 transition-colors group">
+          <div className="px-3 pb-3 border-t border-[#f5f0e8]/10 pt-3 bajo:py-2 lg:py-2">
+            <div className="flex items-center gap-3 px-2 py-2 bajo:py-1.5 lg:py-1.5 rounded-xl bg-[#f5f0e8]/8 hover:bg-[#f5f0e8]/12 transition-colors group">
               {/* Avatar circular con color del perfil (blanco para "Cobrar cuota") */}
               <div
                 className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-sm"
@@ -642,14 +657,14 @@ export function Sidebar() {
           </div>
         )}
 
-        {/* Collapse toggle. En pantallas bajas se esconde: la flecha de
-            arriba, al lado de "Los Jazmines", hace lo mismo. */}
+        {/* Collapse toggle. En pantallas bajas y en la compu se esconde: la
+            flecha de arriba, al lado de "Los Jazmines", hace lo mismo. */}
         <button
           onClick={() => {
             cancelarCierre()
             setSidebarOpen(false)
           }}
-          className="flex items-center gap-2 px-5 py-3 border-t border-[#f5f0e8]/10 text-[#f5f0e8]/60 hover:text-[#f5f0e8]/90 text-sm transition-colors bajo:hidden"
+          className="flex items-center gap-2 px-5 py-3 border-t border-[#f5f0e8]/10 text-[#f5f0e8]/60 hover:text-[#f5f0e8]/90 text-sm transition-colors bajo:hidden lg:hidden"
         >
           <ChevronLeft className="h-4 w-4" />
           <span>Ocultar</span>
