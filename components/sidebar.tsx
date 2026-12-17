@@ -52,6 +52,9 @@ interface MenuItem {
   icon: React.ElementType
   children?: { href: string; label: string; icon: React.ElementType; locked?: boolean; badge?: boolean }[]
   locked?: boolean
+  // Ítems que abre la clave de Jefe de cocina: van en dorado para que se vea
+  // qué se sumó al menú de Cocina (pedido de Rodrigo, 17/12/2026).
+  dorado?: boolean
 }
 
 // IDs de perfiles que tienen acceso completo (incluyendo secciones financieras)
@@ -124,8 +127,8 @@ const buildMenuItems = (perfilId: string | undefined, hayCotizacionesPendientes:
     return [
       { href: "/", label: "Inicio", icon: Home },
       { href: "/eventos/produccion", label: "Proximos eventos", icon: Calendar },
-      { href: "/admin/recetario", label: "Recetas", icon: ChefHat },
-      { href: "/admin/almacen", label: "Insumos Cocina", icon: Warehouse },
+      { href: "/admin/recetario", label: "Recetas", icon: ChefHat, dorado: true },
+      { href: "/admin/almacen", label: "Insumos Cocina", icon: Warehouse, dorado: true },
       { href: "/stock", label: "Stock por salón", icon: ClipboardList },
       { href: "/admin/vajilla", label: "Vajilla y utensilios", icon: UtensilsCrossed },
     ]
@@ -557,9 +560,13 @@ export function Sidebar() {
                 onClick={cerrarAlElegir}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 bajo:py-2",
-                  active
-                    ? "bg-[#f5f0e8]/15 text-[#f5f0e8]"
-                    : "text-[#f5f0e8]/80 hover:bg-[#f5f0e8]/10 hover:text-[#f5f0e8]"
+                  item.dorado
+                    ? active
+                      ? "bg-[#d4a533] text-[#1a1a1a]"
+                      : "text-[#e8c25a] hover:bg-[#d4a533]/15 hover:text-[#f0d27a]"
+                    : active
+                      ? "bg-[#f5f0e8]/15 text-[#f5f0e8]"
+                      : "text-[#f5f0e8]/80 hover:bg-[#f5f0e8]/10 hover:text-[#f5f0e8]"
                 )}
               >
                 <Icon className="h-5 w-5 shrink-0" />
