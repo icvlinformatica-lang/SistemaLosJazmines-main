@@ -219,6 +219,46 @@ export async function verifyPaseAdmin(pase: string | undefined | null): Promise<
   return coincide(await hmac(datosPase(exp)), parts[2])
 }
 
+/**
+ * Clave de Jefe de cocina (pedido de Diego y Rodrigo, 16/12/2026; ver
+ * lib/jefe-cocina.ts). Vive SOLO en PIN_JEFE_COCINA, sin valor de reserva
+ * porque el repositorio es público: sin la variable nadie la abre con PIN
+ * (la clave maestra sí). No es un perfil: no está en getPins().
+ */
+export function getPinJefeCocina(): string {
+  return (process.env.PIN_JEFE_COCINA ?? "").trim()
+}
+
+/** ¿Este PIN abre el modo Jefe de cocina? La clave maestra también. */
+export function verifyPinJefeCocina(pin: string): boolean {
+  if (esPinMaestro(pin)) return true
+  return coincide(getPinJefeCocina(), pin)
+}
+
+/**
+ * Pase de Jefe de cocina: lo recibe la pestaña de Cocina al poner la clave.
+ * Como el pase de Administración, se firma con un texto propio (no sirve como
+ * sesión ni como pase de Administración) e incluye la clave vigente: cambiar
+ * PIN_JEFE_COCINA anula todos los pases. Dura lo mismo que una sesión.
+ */
+function datosPaseJefeCocina(exp: number): string {
+  return `pase-jefe-cocina:${exp}:${getPinJefeCocina()}`
+}
+
+export async function signPaseJefeCocina(durationMs: number = SESSION_DURATION_MS): Promise<string> {
+  const exp = Date.now() + durationMs
+  return `pase-jefe-cocina.${exp}.${await hmac(datosPaseJefeCocina(exp))}`
+}
+
+export async function verifyPaseJefeCocina(pase: string | undefined | null): Promise<boolean> {
+  if (!pase) return false
+  const parts = pase.split(".")
+  if (parts.length !== 3 || parts[0] !== "pase-jefe-cocina") return false
+  const exp = Number(parts[1])
+  if (!Number.isFinite(exp) || Date.now() > exp) return false
+  return coincide(await hmac(datosPaseJefeCocina(exp)), parts[2])
+}
+
 export function sessionCookieOptions(maxAgeSeconds: number = SESSION_DURATION_MS / 1000) {
   return {
     httpOnly: true,

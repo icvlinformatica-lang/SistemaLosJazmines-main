@@ -158,7 +158,7 @@ export function proximosEventosDelSalon(
  */
 export function sectoresPermitidos(perfilId: string | null | undefined): SectorStock[] {
   if (perfilId === "administracion" || perfilId === "soporte") return ["cocina", "barra", "limpieza", "vajilla"]
-  if (perfilId === "cocina") return ["cocina", "vajilla"]
+  if (perfilId === "cocina" || perfilId === "jefe_cocina") return ["cocina", "vajilla"]
   if (perfilId === "barra") return ["barra"]
   if (perfilId === "mantenimiento") return ["limpieza"]
   return []
@@ -196,7 +196,7 @@ export function puedeVerConsolidado(perfilId: string | null | undefined): boolea
  * tiene precio: no mueve costos ni cajas.
  */
 export function puedeEditarCatalogoVajilla(perfilId: string | null | undefined): boolean {
-  return perfilId === "cocina" || puedeVerConsolidado(perfilId)
+  return perfilId === "cocina" || perfilId === "jefe_cocina" || puedeVerConsolidado(perfilId)
 }
 
 /**
@@ -208,6 +208,9 @@ export function puedeEditarCatalogoVajilla(perfilId: string | null | undefined):
  */
 export function puedeVerStockSector(perfilId: string | null | undefined, sector: SectorStock): boolean {
   if (puedeVerConsolidado(perfilId)) return true
+  // Jefe de cocina (Cocina con su clave, 16/12/2026): también corrige con el
+  // lapicito los insumos de cocina de cada salón.
+  if (perfilId === "jefe_cocina") return sector === "cocina" || sector === "vajilla"
   return sector === "vajilla" && perfilId === "cocina"
 }
 

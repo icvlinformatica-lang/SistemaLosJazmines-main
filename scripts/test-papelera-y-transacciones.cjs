@@ -53,7 +53,7 @@ sql.begin = async (fn) => {
 const cargar = Module._load
 Module._load = function (request, ...args) {
   if (request === "@/lib/db") return { sql, generateId: () => "id-nuevo" }
-  if (request === "@/lib/stock-salones-server") return { perfilDesdeRequest: async () => perfil }
+  if (request === "@/lib/stock-salones-server") return { perfilDesdeRequest: async () => perfil, perfilEfectivoDesdeRequest: async () => perfil }
   if (request === "@/lib/activity-logger") return { logActivity: async () => {} }
   if (request === "@/lib/event-notifications") return { sendEventNotification: async () => { mailsEnviados++ } }
   return cargar.call(this, request, ...args)

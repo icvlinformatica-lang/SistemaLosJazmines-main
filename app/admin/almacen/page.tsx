@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { StockSalonCelda, StockContadoNota, useStockContadoSalones, fondoSalon } from "@/components/stock-contado-salones"
 import { StockPorSalonCampos, guardarStockPorSalon, valoresInicialesPorSalon } from "@/components/stock-salones-editor"
-import { puedeEditarCatalogo } from "@/lib/insumos-permisos"
+import { puedeEditarCatalogo, puedeVerCostosARevisar } from "@/lib/insumos-permisos"
 import { StockPorSalonTabla } from "@/components/stock-por-salon-tabla"
 import { useProfile } from "@/lib/profile-context"
 import {
@@ -321,7 +321,7 @@ function AlmacenContent() {
                 por día; después queda este botón. Solo para quien puede
                 corregir el catálogo (Administración y Soporte), igual que en
                 Cócteles: al resto no le sirve y el servidor no se lo da. */}
-            {!soloStock && (
+            {puedeVerCostosARevisar(perfilActivo?.id) && (
               <div className="mt-2 lg:mt-0">
                 <CostosARevisar pantalla="almacen" />
               </div>

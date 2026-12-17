@@ -42,6 +42,7 @@ import { cn } from "@/lib/utils"
 import { useStore } from "@/lib/store-context"
 import { useUI } from "@/lib/ui-context"
 import { useProfile } from "@/lib/profile-context"
+import { JefeCocinaBoton } from "@/components/jefe-cocina-boton"
 import { useClock } from "@/lib/clock-context"
 import { generateId } from "@/lib/utils-client"
 
@@ -51,6 +52,9 @@ interface MenuItem {
   icon: React.ElementType
   children?: { href: string; label: string; icon: React.ElementType; locked?: boolean; badge?: boolean }[]
   locked?: boolean
+  // Ítems que abre la clave de Jefe de cocina: van en dorado para que se vea
+  // qué se sumó al menú de Cocina (pedido de Rodrigo, 17/12/2026).
+  dorado?: boolean
 }
 
 // IDs de perfiles que tienen acceso completo (incluyendo secciones financieras)
@@ -111,6 +115,20 @@ const buildMenuItems = (perfilId: string | undefined, hayCotizacionesPendientes:
     return [
       { href: "/", label: "Inicio", icon: Home },
       { href: "/eventos/produccion", label: "Proximos eventos", icon: Calendar },
+      { href: "/stock", label: "Stock por salón", icon: ClipboardList },
+      { href: "/admin/vajilla", label: "Vajilla y utensilios", icon: UtensilsCrossed },
+    ]
+  }
+
+  // Cocina con la clave de Jefe de cocina (16/12/2026, lib/jefe-cocina.ts):
+  // lo de Cocina más Recetas e Insumos Cocina (Almacén, con el lapicito del
+  // stock por salón).
+  if (perfilId === "jefe_cocina") {
+    return [
+      { href: "/", label: "Inicio", icon: Home },
+      { href: "/eventos/produccion", label: "Proximos eventos", icon: Calendar },
+      { href: "/admin/recetario", label: "Recetas", icon: ChefHat, dorado: true },
+      { href: "/admin/almacen", label: "Insumos Cocina", icon: Warehouse, dorado: true },
       { href: "/stock", label: "Stock por salón", icon: ClipboardList },
       { href: "/admin/vajilla", label: "Vajilla y utensilios", icon: UtensilsCrossed },
     ]
@@ -542,9 +560,13 @@ export function Sidebar() {
                 onClick={cerrarAlElegir}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 bajo:py-2",
-                  active
-                    ? "bg-[#f5f0e8]/15 text-[#f5f0e8]"
-                    : "text-[#f5f0e8]/80 hover:bg-[#f5f0e8]/10 hover:text-[#f5f0e8]"
+                  item.dorado
+                    ? active
+                      ? "bg-[#d4a533] text-[#1a1a1a]"
+                      : "text-[#e8c25a] hover:bg-[#d4a533]/15 hover:text-[#f0d27a]"
+                    : active
+                      ? "bg-[#f5f0e8]/15 text-[#f5f0e8]"
+                      : "text-[#f5f0e8]/80 hover:bg-[#f5f0e8]/10 hover:text-[#f5f0e8]"
                 )}
               >
                 <Icon className="h-5 w-5 shrink-0" />
@@ -554,8 +576,16 @@ export function Sidebar() {
           })}
         </nav>
 
+        {/* Cocina: botón dorado "Jefe de cocina", que pide su clave (o, ya
+            abierto, deja volver a Cocina común). Ver lib/jefe-cocina.ts. */}
+        {(perfilActivo?.id === "cocina" || perfilActivo?.id === "jefe_cocina") && (
+          <div className="px-3 pb-3 -mt-[10px] bajo:mt-1 bajo:pb-2">
+            <JefeCocinaBoton alElegir={cerrarAlElegir} />
+          </div>
+        )}
+
         {/* Generar Contrato Button (y, solo para Administración, "Cotizar" arriba) */}
-        {!["cocina", "barra", "cobro", "vendedor", "mantenimiento"].includes(perfilActivo?.id ?? "") && (
+        {!["cocina", "jefe_cocina", "barra", "cobro", "vendedor", "mantenimiento"].includes(perfilActivo?.id ?? "") && (
           <div className="px-3 pb-3 -mt-[10px] space-y-2 bajo:mt-1 bajo:pb-2 bajo:space-y-1.5">
             {perfilActivo?.id === "administracion" && (
               // Abre el cotizador del vendedor. Mismo estilo que "Generar

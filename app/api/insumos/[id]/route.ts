@@ -3,7 +3,9 @@ import { sql } from "@/lib/db"
 import { NextResponse } from "next/server"
 import { logActivity } from "@/lib/activity-logger"
 import { permisoInsumo, type AccionInsumo, type SectorInsumo } from "@/lib/insumos-permisos"
-import { perfilDesdeRequest } from "@/lib/stock-salones-server"
+import { perfilEfectivoDesdeRequest } from "@/lib/stock-salones-server"
+import { detalleConFirma } from "@/lib/jefe-cocina"
+import { cambiosInsumo } from "@/lib/actividad-catalogo"
 
 // GET single insumo
 export async function GET(
@@ -48,7 +50,11 @@ export async function PATCH(
     if (prohibido) return prohibido
 
     // Precio actual antes de actualizar (para el historial de evolución)
-    const [previo] = await sql`SELECT precio_unitario FROM insumos WHERE id = ${id}`
+    // (y el resto de los datos, para anotar en el historial qué cambió)
+    const [previo] = await sql`
+      SELECT descripcion, unidad, precio_unitario, proveedor, stock_actual, contenido_cantidad, contenido_unidad
+      FROM insumos WHERE id = ${id}
+    `
 
     // Contenido por unidad (una lata de arvejas = 200 GRS). Los dos datos van
     // juntos o no van. Mandar contenidoCantidad = 0 o null a propósito lo
@@ -95,6 +101,14 @@ export async function PATCH(
       }
     }
 
+    // Historial: qué cambió (antes editar un insumo no dejaba rastro).
+    if (previo) {
+      const cambios = cambiosInsumo(previo, data)
+      if (cambios) {
+        await logActivity("insumo", "modificado", data.descripcion, detalleConFirma(cambios, await perfilEfectivoDesdeRequest(request)))
+      }
+    }
+
     return NextResponse.json({
       id: data.id,
       codigo: data.codigo,
@@ -130,8 +144,10 @@ export async function DELETE(
     const prohibido = await negar(request, "borrar")
     if (prohibido) return prohibido
 
+    // El nombre se lee antes de borrar: el historial anotaba solo el id.
+    const [previo] = await sql`SELECT descripcion FROM insumos WHERE id = ${id}`
     await sql`DELETE FROM insumos WHERE id = ${id}`
-    await logActivity("insumo", "eliminado", id)
+    await logActivity("insumo", "eliminado", previo?.descripcion || id, detalleConFirma(undefined, await perfilEfectivoDesdeRequest(request)))
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error("[API] Error deleting insumo:", err)
@@ -146,7 +162,7 @@ export async function DELETE(
  * diga la pantalla.
  */
 async function negar(request: Request, accion: AccionInsumo, campos?: string[]) {
-  const perfilId = await perfilDesdeRequest(request)
+  const perfilId = await perfilEfectivoDesdeRequest(request)
   const veredicto = permisoInsumo({ perfilId, sector: "cocina" as SectorInsumo, accion, campos })
   if (veredicto.ok) return null
   return NextResponse.json({ error: veredicto.error }, { status: 403 })

@@ -41,6 +41,8 @@ export const CATALOGO_ATAJOS: Atajo[] = [
 // Cocina ve las guías como "Próximos eventos" en su menú: mismo nombre acá.
 const LABEL_POR_PERFIL: Record<string, Record<string, string>> = {
   cocina: { "/eventos/produccion": "Próximos eventos", "/stock": "Stock por salón" },
+  // Cocina con la clave de Jefe de cocina (lib/jefe-cocina.ts).
+  jefe_cocina: { "/eventos/produccion": "Próximos eventos", "/stock": "Stock por salón" },
 }
 
 /**
@@ -67,6 +69,7 @@ export const ATAJOS_INICIALES: Record<string, string[]> = {
   ],
   cobro: ["/eventos/pagos"],
   cocina: ["/eventos/produccion", "/stock"],
+  jefe_cocina: ["/eventos/produccion", "/admin/recetario", "/admin/almacen", "/stock"],
 }
 
 export const MAX_ATAJOS = 6

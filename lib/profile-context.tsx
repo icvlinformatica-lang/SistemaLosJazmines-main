@@ -1,6 +1,12 @@
 "use client"
 
-import React, { createContext, useContext, useEffect, useState } from "react"
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react"
+import {
+  HEADER_PASE_JEFE_COCINA,
+  ID_JEFE_COCINA,
+  RUTAS_EXTRA_JEFE_COCINA,
+  paseJefeCocinaVigente,
+} from "@/lib/jefe-cocina"
 import {
   ChefHat,
   Wine,
@@ -200,13 +206,35 @@ export const PERFILES: Perfil[] = [
   },
 ]
 
+/**
+ * Cocina con la clave de Jefe de cocina puesta (16/12/2026, ver
+ * lib/jefe-cocina.ts). No aparece en el login: es lo que devuelve
+ * `perfilActivo` mientras la pestaña de Cocina tiene el pase. Suma el
+ * recetario y Almacén (insumos de cocina) a las pantallas de Cocina.
+ */
+export function perfilJefeCocina(cocina: Perfil): Perfil {
+  return {
+    ...cocina,
+    id: ID_JEFE_COCINA,
+    nombre: "Cocina (jefe)",
+    rutas: [...cocina.rutas, ...RUTAS_EXTRA_JEFE_COCINA],
+  }
+}
+
 interface ProfileContextType {
+  /** Con el modo Jefe de cocina activo, es el perfil "jefe_cocina" (ver perfilJefeCocina). */
   perfilActivo: Perfil | null
   hydrated: boolean
   seleccionarPerfil: (id: string, pin: string) => Promise<boolean>
   seleccionarPerfilRapido: (id: string) => Promise<boolean>
   seleccionarPerfilConPase: (id: string) => Promise<boolean>
   cerrarSesion: () => void
+  /** ¿Esta pestaña de Cocina tiene puesta la clave de Jefe de cocina? */
+  jefeCocinaActivo: boolean
+  /** Pone la clave de Jefe de cocina. Devuelve el error para mostrar, o null si entró. */
+  activarJefeCocina: (pin: string) => Promise<string | null>
+  /** Vuelve a Cocina común (descarta el pase de esta pestaña). */
+  salirJefeCocina: () => void
 }
 
 const ProfileContext = createContext<ProfileContextType | null>(null)
@@ -220,6 +248,19 @@ const PERFIL_ACTIVO_KEY = "perfil_activo"
 const PASE_ADMIN_KEY = "lj_pase_admin"
 // Marca que lee el login para avisar "tu sesión venció" (ver app/login/page.tsx).
 const SESION_VENCIDA_KEY = "lj_sesion_vencida"
+// Pase de Jefe de cocina (ver lib/jefe-cocina.ts). En sessionStorage, como el
+// de Administración: dura lo que la pestaña (máximo 12 horas).
+const PASE_JEFE_COCINA_KEY = "lj_pase_jefe_cocina"
+
+/** El pase de Jefe de cocina guardado, solo si sigue vigente. */
+function paseJefeCocinaGuardado(): string | null {
+  try {
+    const pase = sessionStorage.getItem(PASE_JEFE_COCINA_KEY)
+    if (pase && paseJefeCocinaVigente(pase)) return pase
+    if (pase) sessionStorage.removeItem(PASE_JEFE_COCINA_KEY)
+  } catch {}
+  return null
+}
 
 // Se resuelve una sola vez por carga de página. Hace falta cachearlo acá y no
 // leerlo directo en el componente: en desarrollo, StrictMode monta, desmonta y
@@ -253,6 +294,7 @@ function limpiarSesionLocal() {
     sessionStorage.removeItem(PERFIL_ACTIVO_KEY)
     sessionStorage.removeItem(SESSION_TOKEN_KEY)
     sessionStorage.removeItem("admin_usuario")
+    sessionStorage.removeItem(PASE_JEFE_COCINA_KEY)
   } catch {}
   // Limpiar la atribución de actividad (Diego/Leila)
   try {
@@ -394,9 +436,12 @@ function patchFetchWithSession() {
       manejar401 = esApiPropia && !esAuth
       if (esApiPropia && !esAuth) {
         const token = sessionStorage.getItem(SESSION_TOKEN_KEY)
-        if (token) {
+        const paseJefe = paseJefeCocinaGuardado()
+        if (token || paseJefe) {
           const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined))
-          if (!headers.has("x-lj-session")) headers.set("x-lj-session", token)
+          if (token && !headers.has("x-lj-session")) headers.set("x-lj-session", token)
+          // El servidor solo lo mira si la sesión es de Cocina.
+          if (paseJefe && !headers.has(HEADER_PASE_JEFE_COCINA)) headers.set(HEADER_PASE_JEFE_COCINA, paseJefe)
           finalInit = { ...init, headers }
         }
       }
@@ -424,6 +469,8 @@ function patchFetchWithSession() {
       // Un único reintento, con el token recién renovado.
       const headers = new Headers(init?.headers)
       headers.set("x-lj-session", nuevoToken)
+      const paseJefe = paseJefeCocinaGuardado()
+      if (paseJefe) headers.set(HEADER_PASE_JEFE_COCINA, paseJefe)
       return originalFetch(input, { ...init, headers })
     }
 
@@ -438,8 +485,61 @@ if (typeof window !== "undefined") {
 }
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
-  const [perfilActivo, setPerfilActivo] = useState<Perfil | null>(null)
+  // Perfil con el que se entró. Lo que ven las pantallas es `perfilActivo`
+  // (más abajo), que con el modo Jefe de cocina es perfilJefeCocina(cocina).
+  const [perfilBase, setPerfilActivo] = useState<Perfil | null>(null)
   const [hydrated, setHydrated] = useState(false)
+  const [paseJefe, setPaseJefe] = useState<string | null>(null)
+
+  // Al recargar la pestaña, si quedó un pase vigente, sigue el modo jefe.
+  useEffect(() => {
+    setPaseJefe(paseJefeCocinaGuardado())
+  }, [])
+
+  // Cuando vence el pase (12 horas), vuelve solo a Cocina común.
+  useEffect(() => {
+    if (!paseJefe) return
+    const restante = Math.max(0, (Number(paseJefe.split(".")[1]) || 0) - Date.now())
+    const t = setTimeout(() => setPaseJefe(paseJefeCocinaGuardado()), Math.min(restante + 1000, 2 ** 31 - 1))
+    return () => clearTimeout(t)
+  }, [paseJefe])
+
+  const jefeCocinaActivo = perfilBase?.id === "cocina" && !!paseJefe
+  const perfilActivo = useMemo(
+    () => (perfilBase && jefeCocinaActivo ? perfilJefeCocina(perfilBase) : perfilBase),
+    [perfilBase, jefeCocinaActivo],
+  )
+
+  const activarJefeCocina = async (pin: string): Promise<string | null> => {
+    try {
+      let token: string | null = null
+      try {
+        token = sessionStorage.getItem(SESSION_TOKEN_KEY)
+      } catch {}
+      // /api/auth/* no lleva la sesión sola (ver el fetch parcheado): va acá.
+      const res = await fetch("/api/auth/jefe-cocina", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { "x-lj-session": token } : {}) },
+        body: JSON.stringify({ pin }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.ok || typeof data.pase !== "string") return data.error || "No se pudo abrir"
+      try {
+        sessionStorage.setItem(PASE_JEFE_COCINA_KEY, data.pase)
+      } catch {}
+      setPaseJefe(data.pase)
+      return null
+    } catch {
+      return "Sin conexión. Probá de nuevo."
+    }
+  }
+
+  const salirJefeCocina = () => {
+    try {
+      sessionStorage.removeItem(PASE_JEFE_COCINA_KEY)
+    } catch {}
+    setPaseJefe(null)
+  }
 
   useEffect(() => {
     patchFetchWithSession()
@@ -601,6 +701,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
 
   const cerrarSesion = () => {
     setPerfilActivo(null)
+    setPaseJefe(null)
     limpiarSesionLocal()
     fetch("/api/auth/logout", { method: "POST" }).catch(() => {})
   }
@@ -614,6 +715,9 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         seleccionarPerfilRapido,
         seleccionarPerfilConPase,
         cerrarSesion,
+        jefeCocinaActivo,
+        activarJefeCocina,
+        salirJefeCocina,
       }}
     >
       {children}

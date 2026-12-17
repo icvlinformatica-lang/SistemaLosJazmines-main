@@ -3,7 +3,8 @@ import { sql, generateId } from "@/lib/db"
 import { NextResponse } from "next/server"
 import { logActivity } from "@/lib/activity-logger"
 import { permisoInsumo, type AccionInsumo, type SectorInsumo } from "@/lib/insumos-permisos"
-import { perfilDesdeRequest } from "@/lib/stock-salones-server"
+import { perfilEfectivoDesdeRequest } from "@/lib/stock-salones-server"
+import { detalleConFirma } from "@/lib/jefe-cocina"
 
 // GET all insumos
 export async function GET() {
@@ -65,7 +66,12 @@ export async function POST(request: Request) {
       RETURNING *
     `
 
-    await logActivity("insumo", "creado", data.descripcion, `Código: ${data.codigo}`)
+    await logActivity(
+      "insumo",
+      "creado",
+      data.descripcion,
+      detalleConFirma(`Código: ${data.codigo}`, await perfilEfectivoDesdeRequest(request)),
+    )
 
     // Registrar el precio inicial en el historial de evolución
     if (Number(data.precio_unitario) > 0) {
@@ -104,7 +110,7 @@ export async function POST(request: Request) {
  * diga la pantalla.
  */
 async function negar(request: Request, accion: AccionInsumo, campos?: string[]) {
-  const perfilId = await perfilDesdeRequest(request)
+  const perfilId = await perfilEfectivoDesdeRequest(request)
   const veredicto = permisoInsumo({ perfilId, sector: "cocina" as SectorInsumo, accion, campos })
   if (veredicto.ok) return null
   return NextResponse.json({ error: veredicto.error }, { status: 403 })

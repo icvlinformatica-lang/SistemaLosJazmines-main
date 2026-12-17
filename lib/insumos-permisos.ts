@@ -32,6 +32,7 @@ const OK: Veredicto = { ok: true }
  * ¿Puede este perfil hacer esta acción sobre un insumo de este sector?
  *
  * - Administración y Soporte: todo.
+ * - Jefe de cocina (Cocina con su clave): solo los insumos de cocina.
  * - El resto, incluidas Cocina y Barra: nada. Ninguno tiene estas pantallas en
  *   su menú; si aparece uno pegándole al endpoint, es que algo está mal.
  *
@@ -41,6 +42,7 @@ const OK: Veredicto = { ok: true }
  */
 export function permisoInsumo({
   perfilId,
+  sector,
 }: {
   perfilId: string | null | undefined
   sector: SectorInsumo
@@ -48,6 +50,9 @@ export function permisoInsumo({
   campos?: string[]
 }): Veredicto {
   if (ACCESO_TOTAL.has(perfilId ?? "")) return OK
+  // Jefe de cocina (Cocina con su clave, 16/12/2026): el catálogo de insumos
+  // de cocina sí; el de bebidas sigue siendo de Administración.
+  if (perfilId === "jefe_cocina" && sector === "cocina") return OK
   return {
     ok: false,
     error:
@@ -62,6 +67,18 @@ export function permisoInsumo({
  * precio, proveedor)? Lo usan las pantallas para mostrar el formulario
  * completo o el chico; el que manda igual es el servidor (`permisoInsumo`).
  */
-export function puedeEditarCatalogo(perfilId: string | null | undefined): boolean {
+export function puedeEditarCatalogo(
+  perfilId: string | null | undefined,
+  sector: SectorInsumo = "cocina",
+): boolean {
+  return permisoInsumo({ perfilId, sector, accion: "editar" }).ok
+}
+
+/**
+ * "Costos a revisar" (/api/diagnostico-costos): corrige insumos de cocina y de
+ * bebidas a la vez, así que queda para Administración y Soporte. El Jefe de
+ * cocina no lo ve.
+ */
+export function puedeVerCostosARevisar(perfilId: string | null | undefined): boolean {
   return ACCESO_TOTAL.has(perfilId ?? "")
 }

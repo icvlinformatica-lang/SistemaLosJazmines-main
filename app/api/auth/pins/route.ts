@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic"
 import { NextResponse } from "next/server"
-import { verifyToken, getPins, getPinStockExtra, SESSION_COOKIE, SESSION_HEADER } from "@/lib/auth/server"
+import { verifyToken, getPins, getPinStockExtra, getPinJefeCocina, SESSION_COOKIE, SESSION_HEADER } from "@/lib/auth/server"
 
 // Devuelve los PINs actualmente activos (ya resueltos desde las variables
 // de entorno si están seteadas) — SOLO para administración y soporte.
@@ -23,5 +23,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     perfiles: getPins(),
     stockExtra: { pin: getPinStockExtra(), deReserva: !process.env.PIN_STOCK_EXTRA },
+    // Clave de Jefe de cocina (16/12/2026): vacía si falta PIN_JEFE_COCINA.
+    jefeCocina: getPinJefeCocina(),
   })
 }

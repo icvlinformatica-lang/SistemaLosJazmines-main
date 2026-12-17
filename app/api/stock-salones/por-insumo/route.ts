@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic"
 import { NextResponse } from "next/server"
 import { sql } from "@/lib/db"
-import { perfilDesdeRequest, salonesConfigurados } from "@/lib/stock-salones-server"
+import { perfilEfectivoDesdeRequest, salonesConfigurados } from "@/lib/stock-salones-server"
 import { esSectorStock, puedeVerStockSector, resumirStockPorInsumo, type SectorStock } from "@/lib/stock-salones"
 
 /**
@@ -14,7 +14,7 @@ import { esSectorStock, puedeVerStockSector, resumirStockPorInsumo, type SectorS
  */
 export async function GET(req: Request) {
   try {
-    const perfil = await perfilDesdeRequest(req)
+    const perfil = await perfilEfectivoDesdeRequest(req)
     const sector = new URL(req.url).searchParams.get("sector") as SectorStock
     if (!puedeVerStockSector(perfil, esSectorStock(sector) ? sector : "cocina")) {
       return NextResponse.json({ ok: false, error: "No autorizado" }, { status: 403 })

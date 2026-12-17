@@ -12,9 +12,13 @@
 // Lógica pura, sin Request ni base, para poder probarla sola
 // (scripts/test-recetas-permisos.cjs).
 
-const ACCESO_TOTAL = new Set(["administracion", "soporte"])
+// "jefe_cocina" no es un perfil del login: es Cocina con la clave de Jefe de
+// cocina puesta (pedido de Diego y Rodrigo, 16/12/2026; ver
+// lib/jefe-cocina.ts). El servidor lo da solo si la sesión es de Cocina y el
+// pase firmado es válido (perfilEfectivoDesdeRequest).
+const ACCESO_TOTAL = new Set(["administracion", "soporte", "jefe_cocina"])
 
-/** Crear, editar o borrar una receta. Solo Administración y Soporte. */
+/** Crear, editar o borrar una receta. Administración, Soporte y el Jefe de cocina. */
 export function puedeEditarRecetas(perfilId: string | null | undefined): boolean {
   return ACCESO_TOTAL.has(perfilId ?? "")
 }
